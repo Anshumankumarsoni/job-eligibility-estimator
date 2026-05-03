@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Job Eligibility & Salary Estimator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0a0e1a;
+      --surface: rgba(255,255,255,0.04);
+      --surface2: rgba(255,255,255,0.07);
+      --border: rgba(255,255,255,0.1);
+      --accent: #6c63ff;
+      --accent2: #a78bfa;
+      --green: #10b981;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --card-glow: 0 0 40px rgba(108,99,255,0.12);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* Animated background orbs */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.18;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::before {
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, #6c63ff, transparent);
+      top: -150px; left: -150px;
+      animation: drift1 12s ease-in-out infinite alternate;
+    }
+    body::after {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, #a78bfa, transparent);
+      bottom: -100px; right: -100px;
+      animation: drift2 10s ease-in-out infinite alternate;
+    }
+    @keyframes drift1 { to { transform: translate(80px, 60px); } }
+    @keyframes drift2 { to { transform: translate(-60px, -80px); } }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 20px 60px;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(108,99,255,0.15);
+      border: 1px solid rgba(108,99,255,0.3);
+      color: var(--accent2);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 6px 16px;
+      border-radius: 100px;
+      margin-bottom: 20px;
+    }
+    .badge .dot { width: 6px; height: 6px; background: var(--accent2); border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.3)} }
+
+    .header h1 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff 0%, var(--accent2) 60%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+    .header p {
+      color: var(--muted);
+      font-size: 1rem;
+      font-weight: 400;
+    }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      backdrop-filter: blur(12px);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-3px); border-color: rgba(108,99,255,0.35); }
+    .stat-num {
+      font-size: 2rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); margin-top: 4px; letter-spacing: 0.05em; }
+
+    /* ── ACTIONS ── */
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 36px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 28px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      font-family: 'Inter', sans-serif;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      color: white;
+      box-shadow: 0 4px 24px rgba(108,99,255,0.35);
+      flex: 1;
+      justify-content: center;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(108,99,255,0.5); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary.loading { opacity: 0.75; pointer-events: none; }
+
+    .btn-secondary {
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.1); color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+    /* ── RESULTS SECTION ── */
+    #results-section { display: none; }
+    #results-section.visible { display: block; animation: fadeUp 0.5s ease both; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
+
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    /* ── CANDIDATE CARDS ── */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+      margin-bottom: 36px;
+    }
+
+    .cand-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      backdrop-filter: blur(16px);
+      box-shadow: var(--card-glow);
+      animation: fadeUp 0.5s ease both;
+      transition: transform 0.25s, border-color 0.25s;
+      position: relative;
+      overflow: hidden;
+    }
+    .cand-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      border-radius: 20px 20px 0 0;
+    }
+    .cand-card.priority::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .cand-card.eligible::before { background: linear-gradient(90deg, #10b981, #34d399); }
+    .cand-card.not-eligible::before { background: linear-gradient(90deg, #ef4444, #f87171); }
+    .cand-card:hover { transform: translateY(-4px); border-color: rgba(108,99,255,0.3); }
+
+    .card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+    .avatar {
+      width: 46px; height: 46px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .priority .avatar { background: rgba(245,158,11,0.15); color: #f59e0b; }
+    .eligible .avatar { background: rgba(16,185,129,0.15); color: #10b981; }
+    .not-eligible .avatar { background: rgba(239,68,68,0.15); color: #ef4444; }
+
+    .cand-name { font-size: 1rem; font-weight: 700; margin-bottom: 3px; }
+    .cand-edu { font-size: 0.78rem; color: var(--muted); }
+
+    .status-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 100px;
+      white-space: nowrap;
+    }
+    .priority .status-badge { background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+    .eligible .status-badge { background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
+    .not-eligible .status-badge { background: rgba(239,68,68,0.12); color: #ef4444; border: 1px solid rgba(239,68,68,0.25); }
+
+    /* Skill bar */
+    .skill-wrap { margin-bottom: 18px; }
+    .skill-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; }
+    .skill-val { font-weight: 700; color: var(--text); }
+    .skill-bar { height: 6px; background: rgba(255,255,255,0.08); border-radius: 100px; overflow: hidden; }
+    .skill-fill {
+      height: 100%;
+      border-radius: 100px;
+      width: 0;
+      transition: width 1s cubic-bezier(0.4,0,0.2,1);
+    }
+    .priority .skill-fill { background: linear-gradient(90deg, #6c63ff, #f59e0b); }
+    .eligible .skill-fill { background: linear-gradient(90deg, #6c63ff, #10b981); }
+    .not-eligible .skill-fill { background: linear-gradient(90deg, #6c63ff, #ef4444); }
+
+    /* Meta grid */
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+    .meta-item { background: rgba(255,255,255,0.04); border-radius: 10px; padding: 10px 12px; }
+    .meta-key { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px; }
+    .meta-val { font-size: 0.9rem; font-weight: 600; }
+
+    /* Salary chip */
+    .salary-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(108,99,255,0.1);
+      border: 1px solid rgba(108,99,255,0.2);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .salary-icon { font-size: 1rem; }
+    .salary-text { font-size: 0.78rem; color: var(--muted); }
+    .salary-amount { font-size: 1rem; font-weight: 700; color: var(--accent2); }
+
+    /* Confidence dots */
+    .confidence { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
+    .conf-label { font-size: 0.72rem; color: var(--muted); margin-right: 4px; }
+    .conf-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .conf-dot.active { background: var(--accent2); }
+    .conf-dot.inactive { background: rgba(255,255,255,0.12); }
+
+    /* ── SUMMARY CARD ── */
+    .summary-card {
+      background: linear-gradient(135deg, rgba(108,99,255,0.12), rgba(167,139,250,0.06));
+      border: 1px solid rgba(108,99,255,0.25);
+      border-radius: 20px;
+      padding: 28px 32px;
+      backdrop-filter: blur(16px);
+      animation: fadeUp 0.6s 0.2s ease both;
+    }
+    .summary-card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    @media (min-width: 560px) { .summary-grid { grid-template-columns: repeat(4, 1fr); } }
+    .sum-item { text-align: center; }
+    .sum-num { font-size: 1.8rem; font-weight: 800; }
+    .sum-num.purple { color: var(--accent2); }
+    .sum-num.green { color: var(--green); }
+    .sum-num.yellow { color: var(--yellow); }
+    .sum-num.red { color: var(--red); }
+    .sum-key { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 20px;
+      padding: 60px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .empty-icon { font-size: 3rem; margin-bottom: 16px; opacity: 0.5; }
+    .empty-state p { font-size: 0.95rem; }
+
+    /* Spinner */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .btn-primary.loading .spinner { display: block; }
+    .btn-primary.loading .btn-icon { display: none; }
+
+    /* ── FOOTER ── */
+    .footer {
+      text-align: center;
+      margin-top: 48px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .footer span { color: var(--accent2); }
+
+    @media (max-width: 500px) {
+      .stats-bar { grid-template-columns: 1fr 1fr; }
+      .actions { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="badge"><span class="dot"></span> Live Evaluation Engine</div>
+    <h1>Job Eligibility &<br>Salary Estimator</h1>
+    <p>AI-assisted candidate screening · 3 candidates · Pure JavaScript</p>
+  </header>
+
+  <!-- Stats Bar -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-num">3</div>
+      <div class="stat-label">Candidates</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">₹4–19</div>
+      <div class="stat-label">Salary Range (LPA)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">60+</div>
+      <div class="stat-label">Min Skill Score</div>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn btn-primary" id="runBtn" onclick="runProgram()">
+      <div class="spinner"></div>
+      <span class="btn-icon">▶</span>
+      Run Evaluation
+    </button>
+    <button class="btn btn-secondary" onclick="clearResults()">🗑 Clear</button>
+  </div>
+
+  <!-- Empty State -->
+  <div id="emptyState" class="empty-state">
+    <div class="empty-icon">🎯</div>
+    <p>Click <strong>Run Evaluation</strong> to analyze all candidates</p>
+  </div>
+
+  <!-- Results -->
+  <div id="results-section">
+    <div class="section-title">📋 Candidate Reports</div>
+    <div class="cards-grid" id="cardsGrid"></div>
+    <div class="section-title">📊 Batch Summary</div>
+    <div class="summary-card" id="summaryCard"></div>
+  </div>
+
+  <footer class="footer">
+    Built with <span>♥</span> · Pure JavaScript · No Dependencies
+  </footer>
+</div>
+
+<script>
+  var candidateInputs = [
+    { name: "Rahul Sharma", age: 25, education: "Postgraduate", skillScore: 88, projects: 5, willingToRelocate: "Yes" },
+    { name: "Priya Mehta",  age: 22, education: "Graduate",     skillScore: 65, projects: 2, willingToRelocate: "No"  },
+    { name: "Amit Kumar",   age: 17, education: "Non-IT",       skillScore: 55, projects: 1, willingToRelocate: "Yes" },
+  ];
+
+  var VALID_EDUCATIONS = ["Graduate","Postgraduate","Non-IT"];
+  var VALID_RELOCATE   = ["Yes","No"];
+  var MIN_AGE = 18, MIN_SKILL = 60, MIN_PROJ = 2;
+  var PRIORITY_SKILL = 80, PRIORITY_PROJ = 3;
+  var SALARY_BRACKETS = [[60,70,4,6],[71,85,6,10],[86,100,10,18]];
+  var RELOC_BONUS = 1, PG_BONUS = 1;
+
+  function isInt(v)       { return typeof v==="number" && isFinite(v) && Math.floor(v)===v; }
+  function inArr(v, arr)  { for(var i=0;i<arr.length;i++) if(arr[i]===v) return true; return false; }
+
+  function validate(c) {
+    var e=[];
+    if(typeof c.name!=="string"||c.name.trim()==="") e.push("Name invalid");
+    if(!isInt(c.age)||c.age<=0) e.push("Age invalid");
+    if(!inArr(c.education,VALID_EDUCATIONS)) e.push("Education invalid");
+    if(!isInt(c.skillScore)||c.skillScore<0||c.skillScore>100) e.push("Skill score out of range");
+    if(!isInt(c.projects)||c.projects<0) e.push("Projects invalid");
+    if(!inArr(c.willingToRelocate,VALID_RELOCATE)) e.push("Relocate field invalid");
+    return {isValid:e.length===0, errors:e};
+  }
+
+  function eligibility(c) {
+    if(c.skillScore<MIN_SKILL)  return {status:"not-eligible", label:"Low Skill Score"};
+    if(c.age<MIN_AGE)           return {status:"not-eligible", label:"Under Min Age"};
+    if(c.projects<MIN_PROJ)     return {status:"not-eligible", label:"Insufficient Projects"};
+    if(c.skillScore>=PRIORITY_SKILL && c.projects>=PRIORITY_PROJ) return {status:"priority", label:"Priority ⭐"};
+    return {status:"eligible", label:"Eligible"};
+  }
+
+  function bracket(score) {
+    for(var i=0;i<SALARY_BRACKETS.length;i++){
+      var b=SALARY_BRACKETS[i];
+      if(score>=b[0]&&score<=b[1]) return {min:b[2],max:b[3]};
+    }
+    return null;
+  }
+
+  function salary(c) {
+    var b=bracket(c.skillScore);
+    if(!b) return null;
+    var mn=b.min, mx=b.max;
+    if(c.willingToRelocate==="Yes"){ mn+=RELOC_BONUS; mx+=RELOC_BONUS; }
+    if(c.education==="Postgraduate"){ mn+=PG_BONUS; mx+=PG_BONUS; }
+    return {min:mn, max:mx, label:"₹"+mn+"–"+mx+" LPA"};
+  }
+
+  function confidence(c) {
+    if(c.projects>=4) return {level:3, label:"High"};
+    if(c.projects>=MIN_PROJ) return {level:2, label:"Medium"};
+    return {level:1, label:"Low"};
+  }
+
+  function initials(name) {
+    var parts = name.trim().split(" ");
+    return parts.length>=2 ? parts[0][0]+parts[1][0] : parts[0].slice(0,2);
+  }
+
+  function makeCard(c, delay) {
+    var el = eligibility(c);
+    var sal = el.status!=="not-eligible" ? salary(c) : null;
+    var conf = confidence(c);
+    var cls = el.status;
+
+    var dots="";
+    for(var d=1;d<=3;d++) dots+='<span class="conf-dot '+(d<=conf.level?"active":"inactive")+'"></span>';
+
+    var salaryHTML = sal
+      ? '<div class="salary-chip"><span class="salary-icon">💰</span><div><div class="salary-text">Est. Salary Range</div><div class="salary-amount">'+sal.label+'</div></div></div>'
+      : '<div class="salary-chip" style="opacity:.5"><span class="salary-icon">🚫</span><div><div class="salary-text">Not Eligible for Salary</div></div></div>';
+
+    var card = document.createElement("div");
+    card.className = "cand-card "+cls;
+    card.style.animationDelay = delay+"ms";
+    card.innerHTML = [
+      '<div class="card-header">',
+        '<div style="display:flex;align-items:center;gap:12px">',
+          '<div class="avatar">'+initials(c.name)+'</div>',
+          '<div><div class="cand-name">'+c.name+'</div><div class="cand-edu">'+c.education+'</div></div>',
+        '</div>',
+        '<span class="status-badge">'+el.label+'</span>',
+      '</div>',
+      '<div class="skill-wrap">',
+        '<div class="skill-label"><span>Skill Score</span><span class="skill-val">'+c.skillScore+'/100</span></div>',
+        '<div class="skill-bar"><div class="skill-fill" data-width="'+c.skillScore+'"></div></div>',
+      '</div>',
+      '<div class="meta-grid">',
+        '<div class="meta-item"><div class="meta-key">Age</div><div class="meta-val">'+c.age+' yrs</div></div>',
+        '<div class="meta-item"><div class="meta-key">Projects</div><div class="meta-val">'+c.projects+'</div></div>',
+        '<div class="meta-item"><div class="meta-key">Relocate</div><div class="meta-val">'+c.willingToRelocate+'</div></div>',
+        '<div class="meta-item"><div class="meta-key">Confidence</div><div class="meta-val">'+conf.label+'</div></div>',
+      '</div>',
+      salaryHTML,
+      '<div class="confidence"><span class="conf-label">Confidence</span>'+dots+'</div>',
+    ].join("");
+    return card;
+  }
+
+  function runProgram() {
+    var btn = document.getElementById("runBtn");
+    btn.classList.add("loading");
+
+    setTimeout(function(){
+      btn.classList.remove("loading");
+
+      var grid = document.getElementById("cardsGrid");
+      grid.innerHTML = "";
+
+      var total=0, eligible=0, priority=0, notEl=0, salMin=Infinity, salMax=0;
+
+      candidateInputs.forEach(function(c, i){
+        var v = validate(c);
+        if(!v.isValid) return;
+        total++;
+        var el = eligibility(c);
+        if(el.status==="priority") { priority++; eligible++; }
+        else if(el.status==="eligible") eligible++;
+        else notEl++;
+        var sal = salary(c);
+        if(sal){ if(sal.min<salMin) salMin=sal.min; if(sal.max>salMax) salMax=sal.max; }
+        grid.appendChild(makeCard(c, i*120));
+      });
+
+      // Animate skill bars
+      setTimeout(function(){
+        document.querySelectorAll(".skill-fill").forEach(function(el){
+          el.style.width = el.getAttribute("data-width")+"%";
+        });
+      }, 100);
+
+      // Summary
+      document.getElementById("summaryCard").innerHTML = [
+        '<h3>🏆 Batch Overview</h3>',
+        '<div class="summary-grid">',
+          '<div class="sum-item"><div class="sum-num purple">'+total+'</div><div class="sum-key">Processed</div></div>',
+          '<div class="sum-item"><div class="sum-num green">'+eligible+'</div><div class="sum-key">Eligible</div></div>',
+          '<div class="sum-item"><div class="sum-num yellow">'+priority+'</div><div class="sum-key">Priority ⭐</div></div>',
+          '<div class="sum-item"><div class="sum-num red">'+notEl+'</div><div class="sum-key">Not Eligible</div></div>',
+        '</div>',
+        eligible>0 && salMax>0 ? '<div style="margin-top:20px;padding:14px 18px;background:rgba(255,255,255,0.04);border-radius:12px;font-size:0.85rem;color:#94a3b8">Batch salary range: <strong style="color:#a78bfa">₹'+salMin+'–'+salMax+' LPA</strong></div>' : ''
+      ].join("");
+
+      document.getElementById("emptyState").style.display = "none";
+      var sec = document.getElementById("results-section");
+      sec.classList.add("visible");
+    }, 900);
+  }
+
+  function clearResults() {
+    document.getElementById("results-section").classList.remove("visible");
+    document.getElementById("emptyState").style.display = "";
+    document.getElementById("cardsGrid").innerHTML = "";
+  }
+</script>
+</body>
+</html>
